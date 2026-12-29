@@ -18,19 +18,15 @@
 <body>
 <p id="gate" role="status">載入中…</p>
 <script type="module">
-// 內容是加密的。鑰匙在完整連結的 # 後面，瀏覽器不會把它送到伺服器。
 const gate = document.getElementById("gate");
-addEventListener("hashchange", () => location.reload());
 try {
-  const text = location.hash.slice(1);
-  if (!/^[\w-]{43}$/.test(text)) throw new Error("請用完整的連結開啟。");
-  const raw = Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  const raw = Uint8Array.from(atob("VCUPLAuv5IVm7BGVVsSgVbXBJn8C92aTOVa1X50e39o="), c => c.charCodeAt(0));
   const answer = await fetch("./content.bin", { cache: "no-cache" });
   if (!answer.ok) throw new Error("內容載入失敗，請稍後再試。");
   const sealed = new Uint8Array(await answer.arrayBuffer());
   const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
   const zipped = await crypto.subtle.decrypt({ name: "AES-GCM", iv: sealed.subarray(0, 12) }, key, sealed.subarray(12))
-    .catch(() => { throw new Error("連結不完整或已失效，請向提供的人索取新的連結。"); });
+    .catch(() => { throw new Error("頁面剛更新，請重新整理。"); });
   const plain = await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
   const size = new DataView(plain).getUint32(0), { app, config } = JSON.parse(new TextDecoder().decode(new Uint8Array(plain, 4, size)));
   config.model = URL.createObjectURL(new Blob([new Uint8Array(plain, 4 + size)]));
